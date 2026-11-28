@@ -1,0 +1,129 @@
+---
+alwaysApply: false
+---
+
+How to actually use the documentation workflow
+The biggest benefit of project-documentation-workflow.mdc is that you shouldn't have to manually manage your documentation.
+
+It's an always-applied rule.
+
+Here's how the intended workflow operates.
+Starting a new Cursor conversation
+Cursor should automatically:
+
+1. Inspect the project instructions.
+2. Read the five core documents.
+3. Read only the relevant game design documents.
+4. Read relevant technical system documents.
+5. Check relevant ADRs.
+6. Inspect the actual source code and Git status.
+7. Understand the task before making changes.
+   This is how Cursor maintains continuity between conversations.
+   While implementing a feature
+   Suppose you ask Cursor to implement an aura ability.
+
+It should:
+
+1. Read the relevant aura game design document.
+2. Understand the intended player-facing behavior.
+3. Read the relevant technical system documentation.
+4. Inspect existing code before creating new components.
+5. Implement the feature according to the established design and architecture.
+6. Identify any new decisions or conflicts that need your input.
+   Importantly, Cursor shouldn't silently change your gameplay design just because a different implementation is easier.
+   After completing a feature
+   The documentation workflow instructs Cursor to:
+7. Review the changed files and Git diff.
+8. Run appropriate builds and tests.
+9. Update relevant documentation.
+10. Update CURRENT_STATE.md and ROADMAP.md when necessary.
+11. Record unresolved issues.
+12. Give you a handoff summary.
+    Not every code change requires documentation updates. The workflow has specific triggers to prevent unnecessary documentation work.
+13. How to use the architecture review
+    This is your third rule: architecture-review.mdc.
+
+Unlike the other two, this one is manually invoked.
+
+After completing a substantial feature, you can tell Cursor:
+@architecture-review Review the implementation we just completed.
+
+Cursor should independently evaluate:
+
+- Functional correctness
+- Architecture and responsibilities
+- Dependencies and coupling
+- Godot conventions
+- C# code quality
+- Maintainability
+- Performance
+- Testing
+- Technical debt
+  It must identify concrete issues, explain their severity, and recommend solutions.
+
+It is review-only. It should not automatically rewrite your implementation.
+
+We specifically avoided mandatory rules like:
+
+- Always split scenes after 15 Nodes.
+- Always create a script for every Node.
+- Always use object pooling.
+- Always use a global event bus.
+  Instead, Cursor should decide whether those techniques are justified by the actual implementation.
+
+6. How to use everything together
+   Here's the workflow I recommend following during development.
+1. Start a development task
+
+   Tell Cursor what feature or change you want. Its documentation workflow automatically loads relevant context.
+
+1. Review the design
+
+   Make sure the game design document describes what you're asking Cursor to implement. If the design isn't established, work that out first.
+
+1. Implement the feature
+
+   Cursor follows godot-guidelines.mdc while implementing the feature.
+
+1. Update documentation
+
+   The always-applied documentation workflow updates the affected documents and records actual progress.
+
+1. Run an architectural review
+
+   For substantial implementations, invoke @architecture-review.
+
+1. Address findings
+
+   Review Cursor's recommendations. Approve changes you agree with, then have Cursor implement them.
+
+1. Finish and hand off
+
+   Cursor verifies the work, updates documentation where needed, and leaves a useful record of the next task.
+
+You can start with this prompt in Cursor:
+
+```
+I want to initialize and organize the project's documentation according to the `project-documentation-workflow.mdc` rule.
+
+Before making changes:
+
+1. Inspect the existing repository, project instructions, and current documentation.
+2. Check Git status and preserve all existing user changes.
+3. Identify which documentation files already contain useful information and which are empty or missing.
+
+Then:
+
+1. Initialize or update the five core documents under `.proj-docs/`.
+2. Create `.proj-docs/_docs/game-design/` if it doesn't exist.
+3. Ensure `_docs/systems/` and `_docs/decisions/` exist.
+4. Populate documentation only with information supported by the repository or established project decisions.
+5. Do not invent game mechanics, implementation details, milestones, or architectural decisions.
+6. Do not create empty placeholder documents for hypothetical features.
+
+Keep `PROJECT_CONTEXT.md` as a concise overview of the entire game. Keep game design separate from technical system documentation.
+
+At the end, explain what was created or updated, what information is still unknown, and what you recommend documenting next.
+
+Do not modify game implementation code during this task.
+```

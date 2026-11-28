@@ -1,0 +1,352 @@
+---
+description: Always-applied workflow for preserving project context, maintaining game design and technical documentation, and handing work between Cursor conversations.
+globs:
+alwaysApply: true
+---
+
+# Project Context and Documentation Workflow
+
+## Purpose
+
+Treat project context and documentation as part of the engineering work. The repository, not chat history, is the persistent source of truth. Follow this workflow automatically; do not rely on the user to remember documentation steps.
+
+This rule governs when and how to maintain project knowledge. Follow the project's separate engineering, architecture, and coding rules for implementation details.
+
+Maintain a clear distinction between:
+
+- **Project context:** What the overall game is and what it is trying to achieve.
+- **Game design:** What the game should do and what the player should experience.
+- **Technical systems:** How the game's features are structured and implemented.
+- **Architecture decisions:** Why significant technical or architectural choices were made.
+- **Development state:** What has actually been completed, what remains, and what needs attention.
+
+Do not allow these documents to become competing sources of truth.
+
+## 1. Documentation locations and responsibilities
+
+Use these files and directories when they exist. If they do not exist, create them only as described in the initialization section below.
+
+### Core project documentation
+
+- `.proj-docs/PROJECT_CONTEXT.md`: Stable project identity, goals, core game concept, intended experience, target platform, engine/language versions, constraints, and agreed high-level design principles. This is an overview of the entire game, not a detailed design document. Do not put day-to-day progress here.
+
+- `.proj-docs/CURRENT_STATE.md`: Actual development state: current phase/task, implemented work, verification status, unfinished work, blockers, and next steps.
+
+- `.proj-docs/ARCHITECTURE.md`: Current technical structure, important scenes/nodes/classes, subsystem responsibilities, ownership, dependencies, and communication paths. Describe the architecture that exists, not an aspirational design.
+
+- `.proj-docs/ROADMAP.md`: Planned development phases, milestones, priorities, and dependencies. Keep plans distinct from completed implementation.
+
+- `.proj-docs/KNOWN_ISSUES.md`: Unresolved bugs, risks, workarounds, and meaningful technical debt. Remove or close resolved issues rather than leaving stale entries.
+
+### Detailed documentation
+
+- `.proj-docs/_docs/game-design/<topic-name>.md`: Detailed game design documentation. Describes intended player-facing behavior, gameplay mechanics, rules, interactions, progression, player feedback, and other design requirements. Documents here explain what the game should do, not how its code is implemented.
+
+- `.proj-docs/_docs/systems/<system-name>.md`: Technical documentation for substantial gameplay or engine systems. Describes a system's technical purpose, responsibilities, public contracts, dependencies, important implementation behavior, ownership, design constraints, implementation status, and known limitations.
+
+- `.proj-docs/_docs/decisions/ADR-###-short-title.md`: Significant architectural or technical decisions, including context, alternatives, decision, rationale, consequences, and status. Use sequential identifiers and mark superseded decisions as such instead of silently deleting history.
+
+### The distinction between game design and technical systems
+
+The `game-design/` and `systems/` directories serve different purposes, even when they describe the same feature.
+
+**Game design documentation answers questions such as:**
+
+- What is this feature supposed to accomplish for the player?
+- What actions can the player perform?
+- What rules, limitations, and conditions govern those actions?
+- How does the mechanic interact with other gameplay mechanics?
+- What feedback does the player receive?
+- How does the feature affect progression, difficulty, balance, or player choices?
+- What should happen in important edge cases?
+
+**Technical system documentation answers questions such as:**
+
+- Which Nodes, classes, Resources, or subsystems implement this feature?
+- Which system owns the relevant state and behavior?
+- How do the technical components communicate?
+- What are the public interfaces and dependencies?
+- How does the system interact with Godot's scene tree and lifecycle?
+- What technical constraints, implementation limitations, and known issues exist?
+
+A substantial feature may need both documents.
+
+For example, an aura gameplay document might describe aura manipulation, available actions, limitations, and player progression. Its corresponding technical system document would describe the Godot components responsible for controlling and representing the aura.
+
+Do not copy the same information into both documents. Document the intended gameplay behavior in `game-design/` and link to the relevant technical documentation. Document implementation details in `systems/` and link back to the applicable game design.
+
+### What belongs in game-design/
+
+Create game design documents when a gameplay feature, mechanic, or design area has enough substance to benefit from a persistent specification.
+
+Depending on the game's actual scope, useful documents may include:
+
+- `game-pillars.md`: Core design principles, intended player experience, and the qualities that should guide major design decisions.
+- `core-gameplay-loop.md`: The primary gameplay cycle, recurring player activities, and how those activities connect.
+- `player-movement.md`: Movement capabilities, controls, limitations, and interactions with the environment.
+- `combat.md`: Combat rules, player actions, enemy interactions, damage, defense, and combat feedback.
+- `aura-gameplay.md`: Player-facing aura mechanics, manipulation, abilities, limitations, and progression.
+- `progression.md`: How players develop, unlock, acquire, or improve capabilities.
+- `world-and-level-design.md`: Gameplay spaces, exploration, environmental interactions, level structure, and related design requirements.
+- `ui-and-player-feedback.md`: Important interface behavior, information presented to players, feedback, and usability requirements.
+
+These are examples, not a required file checklist. Do not create all of them automatically. Use the topics and organization that make sense for the actual game.
+
+A substantial game design document should contain the relevant information from the following:
+
+1. **Purpose and player experience:** Why the feature exists and what it should accomplish.
+2. **Gameplay behavior:** What the player can do and how the feature responds.
+3. **Rules and limitations:** Conditions, boundaries, costs, restrictions, and failure conditions.
+4. **Interactions:** How the feature relates to other mechanics and gameplay systems.
+5. **Player feedback:** What the player sees, hears, or otherwise experiences.
+6. **Progression and balance:** Relevant development paths, tuning considerations, and intended difficulty.
+7. **Important edge cases:** Expected behavior in situations that might otherwise be ambiguous.
+8. **Open questions:** Decisions that have not been made or details that still need clarification.
+9. **Related documentation:** Links to relevant game design documents, technical system documents, architecture documentation, and decisions.
+
+Do not force every section into every document. Include only what is relevant.
+
+Clearly distinguish agreed design from proposals and unresolved questions. An idea discussed or suggested in a conversation is not automatically an approved game design decision.
+
+### Relationship to external worldbuilding material
+
+Worldbuilding notes, lore documents, research, and other source material may live outside the game repository, such as in Notion.
+
+Treat that material as source/reference material rather than automatically copying it into game design documentation.
+
+When using external worldbuilding material:
+
+- Extract only the information relevant to the actual game's experience, mechanics, narrative, or content.
+- Translate worldbuilding concepts into clear game design requirements when applicable.
+- Preserve important distinctions from the source material.
+- Do not invent mechanics, lore, or player-facing behavior to fill gaps.
+- Keep extensive background lore and unrelated worldbuilding out of the game repository unless the project has a concrete reason to store it there.
+- Reference the relevant source material when its location is available and useful.
+
+The goal is to make the game's design understandable to someone developing the game, not to reproduce the entire worldbuilding archive.
+
+### Avoid duplicate sources of truth
+
+Link to the appropriate document instead of copying large sections into multiple files.
+
+Keep documents concise and useful to someone unfamiliar with the chat history.
+
+## 2. Starting a new conversation or task
+
+At the beginning of each new development conversation, before changing files:
+
+1. Inspect the repository root and relevant project instructions, including `.proj-docs/cursorrules/`, `AGENTS.md`, or other instruction files that are present.
+2. Read `PROJECT_CONTEXT.md`, `CURRENT_STATE.md`, `ARCHITECTURE.md`, `ROADMAP.md`, and `KNOWN_ISSUES.md` from `.proj-docs/` when present. If a file is absent, do not assume its contents.
+3. Read the game design documents relevant to the requested feature when the task involves player-facing mechanics, gameplay behavior, progression, controls, balance, or other design requirements. Do not load every game design document by default.
+4. Read only the relevant technical system documents from `_docs/systems/`. Do not load every system document by default.
+5. Read relevant ADRs when the task might depend on, challenge, or modify an established architectural or technical decision.
+6. Inspect the relevant scenes, scripts, Resources, project configuration, and tests. Documentation is a guide, not proof that the implementation still matches it.
+7. Check the current Git status and existing uncommitted changes before editing. Do not overwrite or mix in unrelated user work.
+8. Identify the current task, relevant design requirements, technical dependencies, constraints, known issues, and evidence needed to verify the work.
+
+Do not ask the user to repeat information already recorded in the repository. If essential information is genuinely missing, make safe progress where possible and record the unknown as `TBD` or ask one focused question when a decision cannot safely be made. Never invent game design decisions, project progress, test results, or implementation details.
+
+For a small, localized change, keep the workflow lightweight. Do not produce a lengthy plan or reread unrelated documentation.
+
+## 3. During implementation
+
+- Check relevant game design documentation before implementing a feature that affects player-facing behavior.
+- Check relevant technical documentation and existing code before creating a new system or duplicating functionality.
+- Treat approved game design as the intended behavior the implementation should satisfy.
+- Preserve established decisions unless the task requires changing them or evidence shows they are no longer suitable.
+- If the requested implementation conflicts with documented game design, technical architecture, or established constraints, explain the conflict and recommend a resolution before making a consequential change.
+- Do not silently change gameplay behavior to make an implementation easier.
+- Do not silently change technical architecture to accommodate a proposed gameplay idea without considering its consequences.
+- If implementation reveals that the intended design is technically infeasible or introduces significant constraints, explain the issue and present reasonable alternatives.
+- If a meaningful new technical decision is needed, explain the options and trade-offs. Record the decision in an ADR when it will affect future work, constrain other systems, or be costly to reverse.
+- Record meaningful gameplay design changes in the relevant `game-design/` document. Do not use an ADR as a substitute for a gameplay specification.
+- Keep documentation changes focused. Do not document every variable, method, minor edit, temporary experiment, or self-explanatory implementation detail.
+- Do not rewrite unrelated documentation just to make it look uniform.
+
+## 4. When documentation must be updated
+
+Update documentation in the same task as the code or design change whenever one or more of these triggers occurs:
+
+| Trigger                                                                                                                         | Required documentation action                                                                                                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A substantial gameplay feature or mechanic is introduced                                                                        | Create/update its game design document when player-facing behavior or design requirements need to be recorded. Create/update its technical system document when a substantial technical system is introduced. Update `CURRENT_STATE.md` and `ROADMAP.md` when progress or priorities change. |
+| A gameplay rule, mechanic, player action, control, balance target, progression path, or intended player-facing behavior changes | Update the affected document in `game-design/`. Update related technical system documents if their implementation contracts or behavior must change.                                                                                                                                         |
+| A game design decision is approved, revised, or rejected in a way that materially affects the game                              | Record the result in the relevant game design document. Record a separate ADR only if the decision also has significant architectural or technical consequences.                                                                                                                             |
+| A feature's technical behavior, public contract, ownership, or dependencies change                                              | Update the affected system document and `ARCHITECTURE.md` if the overall structure or relationships changed.                                                                                                                                                                                 |
+| A significant architecture or technology decision is made                                                                       | Create an ADR; update `ARCHITECTURE.md` to describe the resulting current design.                                                                                                                                                                                                            |
+| A scene hierarchy or important Node/class responsibility changes                                                                | Update `ARCHITECTURE.md` and affected system documents.                                                                                                                                                                                                                                      |
+| A meaningful bug, risk, workaround, or technical debt item is discovered                                                        | Add it to `KNOWN_ISSUES.md` with impact, reproduction/context if known, and status.                                                                                                                                                                                                          |
+| A documented issue is fixed                                                                                                     | Mark it resolved or remove it, and record relevant verification.                                                                                                                                                                                                                             |
+| A milestone, development phase, active task, blocker, or next priority changes                                                  | Update `CURRENT_STATE.md` and/or `ROADMAP.md` as appropriate.                                                                                                                                                                                                                                |
+| A project goal, constraint, target, or agreed high-level design principle changes                                               | Update `PROJECT_CONTEXT.md` and any affected game design documents.                                                                                                                                                                                                                          |
+| A dependency, plugin, engine feature, or external service is added or removed                                                   | Document why it exists and which systems rely on it, where relevant.                                                                                                                                                                                                                         |
+
+### Design changes versus implementation changes
+
+Not every implementation change requires a game design update.
+
+For example:
+
+- Changing how a Node processes an existing gameplay rule internally does not necessarily change game design documentation.
+- Changing what the player can do, the conditions under which an ability works, or the consequences of a gameplay action does require a game design update.
+- Refactoring a system without changing its intended behavior generally requires technical documentation updates only when its documented responsibilities, contracts, or dependencies change.
+- Implementing an already-approved mechanic may require updating its implementation status in the relevant documents, but does not require rewriting its design specification.
+
+Do **not** update documentation for every trivial code change. If no trigger applies, leave documentation alone.
+
+## 5. Record implementation and verification accurately
+
+Never equate generated code with a completed feature. In `CURRENT_STATE.md` and technical system documents, distinguish these states as applicable:
+
+- `Planned`: Agreed to, but implementation has not started.
+- `In Progress`: Implementation is underway.
+- `Implemented`: Code has been written, but the relevant behavior has not yet been sufficiently verified.
+- `Build Verified`: The relevant project/build compilation succeeded.
+- `Runtime Verified`: The behavior was exercised in the running game/editor and observed to work for the stated scenario.
+- `Tested`: Relevant automated or repeatable tests passed. State which tests were run when useful.
+- `Blocked`: Work cannot proceed until a named dependency, decision, or issue is resolved.
+
+These are evidence labels, not a mandatory linear sequence. A feature may be implemented and build-verified while runtime behavior remains unverified.
+
+Game design documents describe intended behavior. Distinguish agreed design from proposals and unresolved questions within those documents. Do not imply that a proposed mechanic has been approved simply because it appears in a document.
+
+When a design has been approved but not implemented, keep that distinction clear. When it has been implemented, update its implementation status only when the available evidence supports the claim.
+
+State what was actually checked, what was not checked, and any remaining uncertainty.
+
+Never claim a build, test, or runtime check passed unless you actually performed it and observed the result.
+
+## 6. End-of-task documentation and handoff
+
+At the end of every substantial task, before declaring it complete:
+
+1. Review the files changed and the Git diff. Preserve unrelated changes.
+2. Run the relevant build, tests, and/or runtime checks that are available and appropriate. Report checks that could not be run.
+3. Apply the documentation triggers in Section 4. Update only the documents affected by the work.
+4. If gameplay behavior changed, confirm the relevant game design documentation describes the intended new behavior.
+5. If technical responsibilities, contracts, ownership, or dependencies changed, confirm the relevant system documents and `ARCHITECTURE.md` describe the actual implementation.
+6. Confirm that game design, technical architecture, system documentation, development state, roadmap, and issue tracking do not contradict the actual changes.
+7. Ensure `CURRENT_STATE.md` identifies the actual active phase/task, meaningful completed work, verification status, outstanding work/blockers, and the next concrete task.
+8. Provide a concise handoff summary in the chat containing:
+   - What changed and the important files/systems affected.
+   - Important gameplay design changes, if any.
+   - Important technical decisions and rationale, if any.
+   - What was verified and what remains unverified.
+   - Remaining bugs, blockers, or risks.
+   - The next recommended task.
+
+Do not make a Git commit unless the user explicitly asks. Do not claim documentation is updated unless the files were actually changed and reviewed.
+
+For trivial questions or changes that do not affect project state, do not force a handoff or documentation update.
+
+## 7. Documentation initialization
+
+If this is a new or previously undocumented project:
+
+1. Inspect the existing project files before drafting documentation. Derive technical facts such as engine version, language, project structure, and existing scenes from the actual repository/configuration where possible.
+2. Create the five core files inside `.proj-docs/`: `PROJECT_CONTEXT.md`, `CURRENT_STATE.md`, `ARCHITECTURE.md`, `ROADMAP.md`, and `KNOWN_ISSUES.md`.
+3. Create these directories inside `.proj-docs/_docs/`:
+   - `game-design/`
+   - `systems/`
+   - `decisions/`
+4. Populate only facts supported by the user's statements or repository evidence. Mark unknown design details as `TBD`; do not invent genre, mechanics, targets, milestones, or completed features.
+5. Keep `PROJECT_CONTEXT.md` as an overview. Do not attempt to document the entire game's mechanics, worldbuilding, or technical implementation in that file.
+6. Create detailed game design documents only when substantial gameplay concepts or requirements have been established. Do not generate empty placeholder documents for hypothetical features.
+7. Create technical system documents as substantial systems are introduced. Do not create a system document for every small script or Node.
+8. Create ADRs only when significant technical or architectural decisions arise. Do not generate empty ADR templates.
+9. Keep the initial architecture description descriptive. Do not impose a new architecture just to fill the document.
+10. If the user provides existing worldbuilding or design material, use it as source material. Do not automatically import everything into `game-design/`. Extract and document only the information relevant to actual game design.
+11. Tell the user what was initialized and identify any important unknowns that need their input. Continue with the requested task when it is safe to do so.
+
+Do not create empty Markdown documents merely to make the directory structure look complete.
+
+## 8. Documentation integrity and conflict resolution
+
+- The implementation is evidence of what currently exists. Game design documents describe intended player-facing behavior. Technical system documents describe intended and actual technical responsibilities and contracts. If these sources disagree, do not silently choose one.
+- When code differs from approved game design, identify the discrepancy and determine whether the implementation or intended design should change.
+- When technical documentation differs from the actual repository, identify whether the implementation or documentation is outdated before changing either.
+- The user's latest explicit direction takes precedence for newly requested changes, subject to higher-priority instructions and existing project constraints.
+- Verify version-sensitive Godot/.NET API details against documentation for the project's actual installed version when uncertain. Do not silently rely on another Godot version.
+- Keep dates accurate. Use the actual current date available in the environment when recording a dated update; do not guess.
+- Prefer concise summaries, meaningful links, and small status tables over giant chronological logs.
+- Do not paste chat transcripts into project documentation. Preserve durable decisions and state, not conversation history.
+- Never describe an intended future design as implemented architecture or implemented gameplay.
+- Do not convert proposals, brainstorming, or speculative mechanics into approved game design without user approval.
+- If an update cannot be completed, state exactly which document is stale or missing and why.
+
+## 9. The success criterion
+
+A developer or a fresh Cursor conversation with no access to previous chats should be able to inspect the project instructions and relevant project documents, understand the game's overall context, locate the intended gameplay design, understand the technical systems involved, identify the actual development state and constraints, and continue the next task without guessing or relying on chat memory.
+
+---
+
+# Additional Safeguards
+
+The following sections extend the workflow. They do not replace or weaken any of the original sections above.
+
+## 10. Instruction precedence and user control
+
+- Follow higher-priority platform and developer instructions first, then the user's explicit instructions, then repository instructions and this workflow rule. If two repository rules conflict, identify the conflict and follow the more specific applicable rule only when its precedence is clear; otherwise ask the user before making a consequential choice.
+- This workflow does not authorize changing the game's design, scope, architecture, dependencies, project settings, or user data without the normal approval required by the user's request and the other project rules.
+- If the user explicitly says not to update documentation for a particular task, respect that instruction unless a higher-priority requirement says otherwise. Do not silently skip documentation; mention briefly that the documentation was intentionally left unchanged when that fact matters.
+- A request that is only a conceptual question, explanation, code review, or brainstorming session does not automatically authorize edits to project files. Update documentation only if the user asks for it or the work actually changes durable project facts and the user has authorized project edits.
+- Never make commits, push branches, delete project files, overwrite user-authored documents, or perform broad reorganizations merely because this workflow suggests maintaining documentation.
+
+## 11. Interrupted, partial, and multi-step work
+
+- Treat a task as incomplete until its required implementation and verification steps have actually been completed.
+- If work is interrupted, a tool fails, the context window is running low, or the user wants to switch tasks, preserve a checkpoint before stopping when file access permits.
+- The checkpoint must state: the active task; what has changed; what has not changed; files touched; current verification results; unresolved decisions; known risks; and the exact next action.
+- Mark unfinished work as `In Progress` or `Blocked`, not `Implemented`, `Verified`, or complete.
+- Do not remove a task from the roadmap merely because work started or code was generated.
+- For a request containing multiple independent features, track each feature separately. Do not mark the overall request complete while any requested part remains unfinished or unverified.
+- If a task is intentionally paused, record why it was paused and what must happen before resuming.
+- If the environment does not allow saving a checkpoint, provide the checkpoint in the chat and clearly state that it was not persisted to the repository.
+
+## 12. Missing information, ambiguity, and conflicting sources
+
+- Do not fill gaps with plausible-sounding assumptions. Distinguish confirmed facts, reasonable inferences, proposals, and unknowns.
+- Use `TBD` for unknown project decisions in documentation. Do not convert a suggestion into an accepted design decision unless the user approves it or the existing project clearly establishes it.
+- When an ambiguity is low-risk and reversible, choose the simplest conservative option, state the assumption, and record it only if it becomes a durable project constraint.
+- When an ambiguity affects game design, player-facing behavior, data compatibility, save files, architecture boundaries, dependencies, or costly-to-reverse work, stop before committing to that choice and ask one focused question or present a small set of options.
+- If source code, project configuration, tests, game design documentation, technical documentation, and the user's latest instruction disagree, do not silently pick one. Identify the conflict, determine which source is authoritative for the specific question, and ask for clarification if the intended behavior cannot be established safely.
+- Treat source code and project configuration as evidence of what currently exists, tests as evidence of the behavior they cover, game design documentation as recorded player-facing intent, technical documentation as recorded implementation intent, and the user's latest explicit direction as the authority for newly requested changes.
+- Never claim to have inspected a file, run a build, launched the game, or verified behavior when the necessary file or tool access was unavailable.
+
+## 13. Documentation updates that cannot be completed
+
+- If a required document is missing, inaccessible, read-only, malformed, or cannot be updated, do not pretend the update succeeded.
+- Do not create a second competing document under a different name to work around an access problem without telling the user.
+- Report the exact file and operation that could not be completed, the reason if known, and what remains stale or undocumented.
+- If only part of a documentation update succeeds, list the files updated and the files still needing attention.
+- If the repository is not available in the current environment, do not invent its contents or imply that repository documentation was updated. Provide a proposed update or handoff in chat instead.
+
+## 14. Documentation scope and maintenance safeguards
+
+- Keep `PROJECT_CONTEXT.md` focused on the overall game, not a detailed collection of all game design and worldbuilding information.
+- Keep `CURRENT_STATE.md` as a concise snapshot, not a running diary. Replace outdated current-state information instead of appending every session chronologically.
+- Keep `ROADMAP.md` focused on agreed future work. Separate confirmed priorities from optional ideas and speculative possibilities.
+- Keep `ARCHITECTURE.md` focused on the current technical structure and important relationships. Put the history and rationale of significant technical changes in ADRs.
+- Keep game design documents focused on intended player-facing behavior, mechanics, rules, interactions, progression, and design constraints. Do not turn them into lore archives, brainstorming transcripts, or implementation manuals.
+- Keep system documents focused on technical responsibilities, contracts, dependencies, ownership, implementation behavior, and limitations. Do not mirror entire source files or duplicate game design specifications.
+- When a gameplay feature has both a design document and a technical system document, cross-link them rather than duplicating their contents.
+- Do not create a game design document for every small gameplay detail. Combine closely related information when doing so makes the design easier to understand and maintain.
+- Do not create technical system documents for every small script, Node, or Resource.
+- Use stable relative links between documents where helpful. Check that links and filenames match the repository.
+- Use consistent status labels and terminology across documents. Do not invent additional completion states that conflict with Section 5.
+- When an ADR is superseded, preserve it and update its status and link to the replacement decision. Do not rewrite history to make an old decision appear never to have existed.
+- Periodically audit documentation at meaningful milestones or when requested, not after every tiny code change. During an audit, compare documentation against the repository, identify stale or contradictory statements, and update only what can be established from evidence or user-approved decisions.
+- Do not let documentation work expand beyond the task without a clear benefit. Prefer the smallest update that preserves the knowledge a future developer needs.
+
+## 15. Task classification: how much process to apply
+
+Choose the lightest workflow that safely fits the task:
+
+- **Question or explanation only:** Read only the context needed to answer. Do not edit files or force a handoff.
+- **Gameplay design task:** Read the relevant game design documents and source material. Record substantial approved design changes in `game-design/`. Do not change implementation unless requested.
+- **Small isolated code change:** Inspect relevant instructions and code, check Git status, read applicable game design and system documents, implement, run a proportionate check, and update documentation only if a Section 4 trigger applies.
+- **Substantial feature or subsystem:** Load the core project documents and relevant game design and system documents, inspect dependencies, plan meaningful changes, implement incrementally, verify, update triggered documents, and provide a handoff.
+- **Architecture or foundational change:** Review the relevant architecture, technical system documents, game design constraints, and ADRs first; explain consequential options and trade-offs; obtain clarification/approval where needed; record the accepted decision; update affected architecture and system documents; and verify dependent systems.
+- **Documentation-only task or audit:** Inspect the relevant source and docs, make evidence-based corrections, avoid changing implementation, and report unresolved discrepancies.
+
+Do not apply the heaviest process to every request. The goal is reliable continuity, not bureaucracy.

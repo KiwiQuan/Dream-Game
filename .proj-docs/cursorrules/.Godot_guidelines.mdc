@@ -1,0 +1,548 @@
+---
+description: Engineering standards for developing maintainable, reliable Godot 4.7.x games using C# and .NET.
+globs:
+alwaysApply: true
+---
+
+# Godot 4.7.x (.NET/C#) - Engineering Standards for Cursor
+
+## Purpose
+
+Write maintainable, reliable, and extensible Godot C# code using established game development and software engineering practices.
+
+These guidelines are intended to guide architectural and implementation decisions, not force a particular design pattern into every situation.
+
+Prioritize correctness, maintainability, readability, and appropriate performance. Avoid both underengineering and unnecessary abstraction.
+
+Use Godot's native architecture and features appropriately. Do not blindly apply web-development architecture patterns to game development.
+
+These rules apply to the project's actual Godot version, .NET target, C# language version, and established architecture. Verify version-sensitive API behavior against the appropriate documentation instead of assuming that an API or technique works across all Godot versions.
+
+---
+
+## 1. Core Engineering Philosophy
+
+### General Principles
+
+- **Composition over Inheritance:** Prefer composing gameplay entities from focused Nodes, Resources, and C# classes. Avoid deep inheritance hierarchies. Use inheritance when there is a genuine, stable "is-a" relationship and shared behavior belongs in a common base class.
+- **SOLID Principles:** Apply SOLID where it improves maintainability, extensibility, and testability. Do not introduce unnecessary abstractions merely to satisfy a principle.
+- **DRY:** Avoid duplicated logic. Extract shared functionality when duplication creates a genuine maintenance problem.
+- **KISS:** Prefer the simplest implementation that correctly solves the problem.
+- **YAGNI:** Do not implement speculative functionality, unnecessary frameworks, or abstractions for hypothetical future requirements.
+- **Separation of Concerns:** Each class, Node, and subsystem should have a clearly defined responsibility.
+- **Explicit Ownership:** Every important runtime object and system should have a clear owner responsible for its creation, lifetime, and cleanup.
+- **Encapsulation:** Keep implementation details private. Expose only the functionality and data that other systems actually need.
+
+### Architecture Decision-Making
+
+- Prioritize correctness, maintainability, readability, extensibility, and appropriate performance.
+- Do not introduce enterprise-level architecture into problems that require simple solutions.
+- Prefer established game development patterns and Godot-native functionality over inventing custom frameworks.
+- Consider the long-term consequences of architectural decisions before implementing foundational systems.
+- When multiple viable approaches exist, select the simplest robust approach and explain important trade-offs.
+- Do not assume that a pattern commonly used in web development is automatically appropriate for Godot.
+- Do not introduce additional abstraction layers unless they solve a concrete problem.
+
+---
+
+## 2. Godot Scene and Node Architecture
+
+### Scene Design
+
+- Treat scenes as reusable, cohesive units with clearly defined responsibilities and dependencies.
+- Design reusable scenes so they do not depend on arbitrary external node hierarchies or unrelated global state.
+- A scene may have dependencies, but those dependencies must be explicit and supplied through an appropriate mechanism.
+- Prefer local scene dependencies over assumptions about the global SceneTree.
+- Use parent Nodes to coordinate communication between sibling Nodes when appropriate.
+- Avoid fragile node references involving repeated `GetParent()` calls or deeply nested node paths.
+- Use `PackedScene` for reusable gameplay entities and scene instances rather than manually constructing complex node hierarchies through code without a good reason.
+- Keep scenes organized around cohesion and responsibility, not an arbitrary Node-count limit.
+- Do not split scenes merely because they contain a certain number of Nodes. Split them when doing so improves reuse, ownership, readability, or independent responsibility.
+
+### Choosing the Correct Abstraction
+
+Understand the distinction between:
+
+- **Node:** Objects requiring SceneTree integration, lifecycle management, physics integration, rendering, input, or other engine functionality.
+- **Resource:** Reusable, serializable, editor-configurable data and configuration.
+- **C# Class (POCO):** Independent gameplay logic, calculations, algorithms, and domain models that do not require SceneTree integration or Godot object behavior.
+- **RefCounted:** Godot-managed reference-counted objects that need Godot object integration but not Node lifecycle or SceneTree participation.
+- **Struct:** Small value types and lightweight data representations where value semantics are appropriate.
+
+Do not turn every gameplay concept into a Node or Resource.
+
+Use a plain C# class when ordinary C# behavior is sufficient. Use a Godot type when its engine integration provides a real benefit.
+
+### Scene Dependencies and References
+
+- Use `GetNode<T>()` for known, structurally owned child Nodes when that relationship is part of the scene's design.
+- Cache references when they are repeatedly accessed or used in frequently executed code.
+- Use `GetNodeOrNull<T>()` when a Node is legitimately optional, and handle the missing case explicitly.
+- Use C# `[Export]` properties for scene-configurable dependencies when an editor-assigned reference is appropriate.
+- Use constructor or initialization-method injection for plain C# classes when appropriate.
+- Use parent coordination, signals, or explicit interfaces when dependencies cross scene boundaries.
+- Use groups for discovery or categorization when appropriate, not as a default replacement for explicit dependencies.
+- Do not use groups as a hidden service locator when a direct dependency would be clearer.
+- Do not assume that an exported Node reference, child Node, or other dependency is valid before its initialization and ownership requirements are satisfied.
+- Avoid hard-coded cross-scene NodePaths that make a reusable scene dependent on a particular surrounding hierarchy.
+
+### Scene and Node Ownership
+
+Understand the distinction between:
+
+- **Parent:** Determines a Node's position in the active scene tree and its hierarchical relationship.
+- **Owner:** Determines which scene owns a Node for scene packing and saving purposes.
+
+Do not confuse runtime parenting with scene ownership.
+
+When creating Nodes dynamically that must be included when a scene is packed and saved, set their `Owner` appropriately after adding them to the scene tree.
+
+Use the correct Node lifecycle methods for initialization and cleanup. Do not assume that adding a Node as a child automatically makes it part of a saved scene.
+
+---
+
+## 3. Data Architecture and Resources
+
+### Data-Driven Development
+
+- Use custom Godot `Resource` subclasses for reusable, serializable, editor-configurable game data.
+- Examples include weapons, enemies, abilities, items, equipment, progression definitions, and configuration profiles.
+- Prefer Resource-based configuration over hardcoding reusable balance values into gameplay scripts.
+- Use appropriate C# classes, structs, and runtime state containers for transient data and calculations.
+- Clearly distinguish between immutable configuration data and mutable runtime state.
+- Do not create Resources for every small value, temporary calculation, or piece of runtime state.
+- Keep Resource definitions focused and avoid turning them into containers for unrelated functionality.
+
+### Resource Safety and Shared References
+
+Godot caches loaded Resources by path. Loading the same Resource path can return the same Resource instance.
+
+Consequently:
+
+- Treat shared configuration Resources as read-only during gameplay unless shared mutation is explicitly intended.
+- Do not modify a shared Resource at runtime when doing so could unintentionally affect multiple entities or scene instances.
+- When independent mutable state is required, create an appropriate independent copy or runtime state object.
+- Understand `Resource.Duplicate()` behavior. A shallow duplicate does not independently duplicate nested Resources, Arrays, or Dictionaries.
+- Use deep duplication only when the required data and reference relationships justify it.
+- Consider `ResourceLocalToScene` when a Resource should have an independent instance for each instantiated scene.
+- Do not assume that changing a Resource property creates an independent Resource instance.
+- Treat shared Resources as immutable when accessed by multiple threads unless synchronization and ownership are explicitly handled.
+- Avoid retaining unnecessary references to large Resources. In C#, unused Godot Resources may remain in memory until garbage collection occurs.
+
+Keep configuration data separate from mutable runtime state. For example, an ability definition should not automatically become the runtime container for an individual character's cooldown, temporary modifiers, or current resource consumption.
+
+---
+
+## 4. System Architecture and Communication
+
+### System Boundaries
+
+- Organize gameplay systems around clearly defined responsibilities.
+- Avoid systems that directly control or manipulate unrelated systems' internal implementation details.
+- Use interfaces when they establish meaningful contracts between independently implemented systems.
+- Prefer explicit dependency injection over hidden dependencies and global access.
+- Keep dependencies understandable and avoid unnecessary layers of abstraction.
+- Ensure systems communicate through clearly defined operations, data, or events.
+
+### Communication Methods
+
+Choose the communication mechanism appropriate to the relationship:
+
+1. **Direct method calls:** Preferred when one object explicitly owns or controls another object's operation.
+2. **Godot signals:** Appropriate for event notifications and communication between loosely coupled Nodes.
+3. **C# events:** Appropriate for event-driven communication between C# objects when Godot signal integration is unnecessary.
+4. **Interfaces:** Appropriate when different implementations must satisfy the same contract.
+5. **Shared services:** Appropriate for explicitly shared functionality with a defined lifetime and ownership.
+
+Additional guidance:
+
+- Do not use events or signals simply to avoid direct method calls.
+- Avoid excessive event-driven architectures and uncontrolled global event buses.
+- Prefer Godot's C# signal event syntax when working with Godot signals, as it provides stronger typing than the generic `Connect()` and `Disconnect()` APIs.
+- Use generated `SignalName`, `MethodName`, and `PropertyName` identifiers where appropriate instead of relying on manually typed engine member-name strings.
+- Understand the lifetime of signal connections and event subscriptions.
+- Godot normally disconnects signal connections when their GodotObject emitter or receiver is freed. However, captured lambdas and custom signals have cases where automatic disconnection is not guaranteed.
+- For C# events and signal connections involving lambdas or longer-lived publishers, retain the handler when necessary and unsubscribe when the subscriber no longer needs the event.
+- Avoid event subscriptions that keep otherwise unnecessary objects alive.
+- Use descriptive event names that communicate completed actions, such as `EnemyDied`, `HealthChanged`, or `ItemCollected`.
+
+### Autoloads
+
+- Use Autoloads sparingly for genuinely global, cross-scene services.
+- Appropriate examples may include save services, audio services, and scene transition management.
+- Avoid using Autoloads as global variable containers or monolithic game managers.
+- Avoid placing gameplay logic in global services when that logic belongs to a specific entity or subsystem.
+- Prefer scene-scoped services when functionality does not require global availability.
+- Do not introduce a global EventBus by default. Use one only when the project has a concrete need for global event communication and its ownership and subscription lifecycle are clear.
+
+---
+
+## 5. Gameplay Logic and State Management
+
+### State Management
+
+- Use Finite State Machines when an entity has distinct behavioral states with different rules and transitions.
+- Use Strategy patterns when interchangeable behaviors or algorithms are required.
+- Keep state transitions explicit and controlled.
+- Prevent invalid transitions and conflicting states.
+- Avoid sprawling conditional statements when behavior complexity justifies a dedicated state architecture.
+- Do not introduce FSMs for simple behaviors that are adequately handled with straightforward conditional logic.
+- Avoid building a generic state framework when a small state implementation is sufficient.
+- Ensure that state changes have clear entry, update, and exit behavior when those lifecycle phases are needed.
+
+### Gameplay Systems
+
+- Keep gameplay calculations independent of visual presentation whenever practical.
+- Separate game rules from animation, UI, audio, and other presentation concerns.
+- Avoid making gameplay correctness dependent on animation timing unless explicitly required.
+- Ensure gameplay systems have clear input, output, and ownership boundaries.
+- Make important gameplay rules independently testable.
+- Keep authoritative gameplay state separate from temporary presentation state where practical.
+- Avoid having UI elements directly own or modify important gameplay rules.
+
+### Input Architecture
+
+- Use Godot's InputMap and named input actions.
+- Separate input detection from gameplay execution where doing so improves maintainability.
+- Keep input-specific concerns out of reusable gameplay logic.
+- Use `_Input()` or `_UnhandledInput()` for event-based input when appropriate.
+- Use `_UnhandledInput()` when gameplay should receive input only after UI Controls have had an opportunity to handle it.
+- Use `Input.IsActionPressed()` and related APIs for continuous input polling when appropriate.
+- Remember that UI Controls may consume input events. Do not assume gameplay input should receive every event.
+- Use command patterns when actions need to be queued, replayed, recorded, remapped, or otherwise represented as objects.
+- Do not introduce command objects for every simple player action unnecessarily.
+- Keep input handling compatible with the project's intended input devices and remapping requirements.
+
+---
+
+## 6. Physics and Frame Processing
+
+### Physics Processing
+
+- Use `_PhysicsProcess(double delta)` for logic that must run in synchronization with the physics update.
+- Use `_Process(double delta)` for frame-dependent presentation and non-physics updates.
+- Understand that physics updates run at a fixed configured tick rate while rendered frames run at a variable rate.
+- Do not assume that rendered FPS and physics ticks are identical.
+- Use `delta` appropriately for frame-rate-independent calculations.
+- Do not assume that a fixed physics tick rate makes the physics simulation deterministic.
+- Respect Godot's physics engine and collision system rather than manually recreating functionality the engine already provides.
+- Avoid directly manipulating physics-controlled objects in ways that conflict with the physics simulation.
+- Understand the intended movement model of the physics body being used. For example, dynamic rigid bodies should generally be controlled through the physics APIs rather than by repeatedly overriding their transforms.
+- When physics interpolation is enabled, avoid changing interpolated physics-object transforms outside the physics update unless the operation is intentionally handled to prevent interpolation artifacts.
+
+### Physics Architecture
+
+- Keep physics calculations and collision responsibilities clearly separated from unrelated gameplay logic.
+- Avoid unnecessary physics queries and repeated collision checks.
+- Use appropriate collision layers and masks.
+- Use the appropriate physics body type for the desired behavior.
+- Avoid overly complicated collision architectures when Godot's built-in physics functionality is sufficient.
+- Profile physics-heavy systems before attempting advanced optimizations.
+- Do not assume Godot physics will produce identical results across machines, platforms, or executions.
+- If implementing deterministic simulation, rollback, replay, lockstep networking, or physics-dependent synchronization, investigate the limitations and requirements before choosing the architecture. Do not assume Godot's built-in physics guarantees determinism.
+
+---
+
+## 7. C# and Godot Performance
+
+### General Performance
+
+- Optimize based on profiling, measurable bottlenecks, and actual gameplay requirements.
+- Do not sacrifice maintainability for speculative micro-optimizations.
+- Avoid unnecessary work inside frequently executed methods.
+- Minimize repeated resource loading, expensive calculations, and unnecessary engine API calls when they are relevant to a measured performance concern.
+- Understand the cost of crossing between managed C# code and Godot's native engine APIs.
+- Do not assume that every engine API call, allocation, or Node lookup is a meaningful performance problem.
+- Prefer clear code unless profiling or known engine behavior justifies a more specialized implementation.
+
+### Node References
+
+- Cache frequently accessed Node and component references when they are repeatedly used or accessed in performance-sensitive code.
+- Avoid repeated `GetNode<T>()`, `GetNodeOrNull<T>()`, and string-based node lookups inside frequently executed processing loops when the same reference can be safely cached.
+- Resolve Node references at an appropriate lifecycle point. Do not assume every dependency is available in a constructor or before the Node enters the scene tree.
+- Use appropriate Godot C# generated names and strongly typed references when available.
+- Do not cache Node references indefinitely when the referenced Nodes can be removed, replaced, or freed. Keep their lifetime and validity in mind.
+
+### Garbage Collection and Object Lifetime
+
+- Be mindful of managed allocations inside high-frequency processing loops.
+- Avoid unnecessary temporary object creation in performance-critical code when profiling or code structure shows it is a concern.
+- Do not treat every use of `new` as a performance problem.
+- Prefer value types when their semantics and size make them appropriate. Do not use structs simply to avoid allocations when reference semantics are more appropriate.
+- Use object pooling only when profiling demonstrates that allocation and destruction are causing meaningful performance problems or when predictable reuse is an explicit requirement.
+- Do not introduce pooling or complicated memory management without a demonstrated need.
+- When pooling Nodes, explicitly handle their activation, deactivation, reset, visibility, collision, signal, and ownership state. A reused Node must not retain unintended state from its previous use.
+
+### Collections
+
+- Select collections based on their access patterns and operations.
+- Prefer ordinary .NET collections for internal C# data processing when the data does not need to be passed through Godot APIs.
+- Use Godot collection types when required by Godot APIs, exported properties, Variant-compatible interfaces, or other engine integration.
+- Understand that Godot collections are implemented in native code and operations can require marshaling between C# and the engine.
+- Avoid unnecessary conversions between .NET and Godot collections, especially in frequently executed code.
+- Avoid unnecessary LINQ allocations in performance-critical loops.
+- Avoid repeatedly creating temporary collections when reusable alternatives are appropriate.
+- Prefer simple, readable collection operations unless profiling indicates a problem.
+
+### Godot C# Interoperability
+
+- Understand that interactions between C# and Godot's engine objects involve managed-to-native API boundaries.
+- Avoid excessive unnecessary engine API calls in tight loops when a simpler cached or batched approach is appropriate.
+- Prefer strongly typed APIs over dynamic or string-based access when available.
+- Prefer strongly typed C# values over `Godot.Variant` unless interacting with APIs that require Variant-compatible values.
+- Validate conversions from `Variant` when input types or data may be uncertain. Do not assume every conversion is safe or produces the intended value.
+- Use Godot's generated `SignalName`, `MethodName`, and `PropertyName` identifiers where appropriate.
+- Do not copy GDScript syntax or API names directly into C# code.
+
+### Profiling
+
+- Use Godot's profiler, monitors, debugger, and appropriate .NET profiling tools to investigate actual bottlenecks.
+- Profile representative gameplay scenarios, not only an empty test scene.
+- Investigate CPU time, memory usage, garbage collection, physics workload, rendering, and loading behavior when relevant.
+- Record important performance assumptions and optimization trade-offs when they meaningfully affect the architecture.
+- Do not claim a system is optimized without measurement.
+
+---
+
+## 8. Lifecycle, Memory, and Resource Management
+
+### Godot Node Lifecycle
+
+Understand the Godot Node lifecycle, including:
+
+- `_EnterTree()`
+- `_Ready()`
+- `_Process(double delta)`
+- `_PhysicsProcess(double delta)`
+- `_ExitTree()`
+
+Important lifecycle details:
+
+- `_EnterTree()` is called when a Node enters the SceneTree. Parent Nodes enter before their children.
+- `_Ready()` is called after the Node and its children have entered the tree. Child Nodes receive `_Ready()` before their parent.
+- Do not assume a child Node's `_Ready()` can rely on initialization performed later in its parent's `_Ready()`.
+- Choose lifecycle methods based on when dependencies are actually available.
+- Use `_ExitTree()` for cleanup tied to leaving the scene tree when appropriate.
+- Do not assume `_Ready()` automatically runs every time a Node re-enters the tree.
+
+### Memory and Object Management
+
+- Initialize dependencies before systems attempt to use them.
+- Clean up event subscriptions, unmanaged resources, and other owned resources when appropriate.
+- Avoid retaining references to Nodes that have been removed or freed.
+- Remember that `QueueFree()` schedules deletion at the end of the current frame. It does not immediately destroy the Node.
+- After a Node has actually been freed, its references are no longer valid. Do not continue using stale references.
+- Use Godot's object-validity checks when a reference may legitimately outlive the underlying Godot object, but prefer clear ownership and cleanup over repeatedly checking invalid references.
+- Handle scene transitions without leaving stale references or active gameplay processes behind.
+- Use `IDisposable` and deterministic disposal where appropriate for disposable .NET resources.
+- Do not apply .NET disposal patterns indiscriminately to Godot-managed Nodes or Resources.
+- Avoid unnecessary manual memory management of Godot-managed objects.
+- Understand the difference between managed C# object lifetime and Godot native object lifetime.
+
+### Resource and Scene Cleanup
+
+- Ensure dynamically created Nodes have a clear parent and lifecycle owner.
+- Remove or free Nodes using the appropriate Godot APIs based on whether they should be reused or destroyed.
+- Do not assume that removing a Node from its parent automatically frees it.
+- Ensure asynchronous operations cannot accidentally update destroyed Nodes.
+- Ensure event subscriptions and retained references do not keep obsolete scene objects alive.
+
+---
+
+## 9. Asynchronous Programming and Thread Safety
+
+### Asynchronous Programming
+
+- Use asynchronous operations when they improve responsiveness or prevent blocking operations.
+- Do not introduce asynchronous programming where ordinary synchronous execution is sufficient.
+- Understand the difference between asynchronous execution and multithreading. `async`/`await` does not automatically move CPU-intensive work to a background thread.
+- Use C# `Task` and `Task<T>` appropriately for asynchronous operations.
+- Use `GodotObject.ToSignal()` with `await` when waiting for Godot signals is appropriate.
+- Avoid `async void` except where required by event-handler signatures. Prefer methods returning `Task` or `Task<T>` so completion and exceptions can be observed.
+- Handle exceptions from asynchronous operations.
+- Handle cancellation and object lifetime when asynchronous tasks outlive their initiating Nodes.
+- Do not assume that an asynchronous continuation is safe to use with Godot engine objects without verifying the execution context.
+- Do not invent or assume the availability of Godot-specific task or synchronization APIs. Verify the actual API against the project's Godot version.
+
+### Thread Safety
+
+- Never assume that Godot's active SceneTree is thread-safe.
+- Do not modify active SceneTree objects from background threads unless using an explicitly supported mechanism.
+- Perform expensive independent calculations or appropriate background operations away from the main thread when justified.
+- Keep worker-thread data independent from active scene objects whenever possible.
+- Synchronize shared data accessed across threads.
+- Treat shared Resources as shared data. Do not mutate a Resource concurrently from multiple threads without an intentional synchronization strategy.
+- Return to the main thread before performing operations that require SceneTree access.
+- In C#, use `CallDeferred()` with the appropriate generated method identifiers when deferring supported Node operations to the main thread. For example, the Godot C# API supports calls such as `CallDeferred(Node.MethodName.AddChild, childNode)`.
+- Do not use deferred calls as a blanket substitute for understanding thread ownership and synchronization.
+- Do not assume that rendering, physics, Resource loading, and SceneTree APIs all have identical thread-safety guarantees.
+- Consult the version-specific thread-safe API documentation before using engine objects from worker threads.
+
+### Worker Threads and Background Work
+
+- Prefer plain C# calculations and data processing for background work when they do not require SceneTree access.
+- Consider `WorkerThreadPool` or .NET threading facilities when an actual workload benefits from parallel execution.
+- Do not introduce multithreading merely because a task takes time. First determine whether the operation is CPU-bound, I/O-bound, or simply expensive because of inefficient implementation.
+- Avoid blocking the main thread while waiting for background work if doing so defeats the purpose of offloading the operation.
+- Ensure tasks are completed and their results handled before disposing of resources they depend on.
+- When using `WorkerThreadPool`, follow its task-completion requirements.
+- Keep threading code minimal, isolated, and documented because concurrency introduces additional failure modes.
+
+---
+
+## 10. Testing and Code Quality
+
+### Testing Strategy
+
+- Write unit tests for important gameplay calculations, rules, algorithms, and domain logic.
+- Keep pure gameplay logic independently testable wherever practical.
+- Use ordinary .NET unit tests for logic that does not require the Godot engine.
+- Use Godot-aware integration or runtime tests for behavior that depends on Nodes, Resources, signals, SceneTree lifecycle, physics, scene instantiation, or engine services.
+- Do not assume a pure .NET unit test can fully verify behavior that depends on the Godot runtime.
+- Test state transitions, boundary conditions, failure cases, and object-lifetime behavior.
+- Add regression tests when fixing bugs that could reappear.
+- Test save/load behavior and compatibility when persistent data formats change.
+- Do not rely exclusively on visual inspection or successfully launching the game to establish correctness.
+- Do not introduce a test framework or testing dependency without considering compatibility with the project's .NET and Godot setup.
+
+### C# and Godot Code Quality
+
+- Use strict C# typing.
+- Use `var` when the assigned type is obvious from the right-hand expression; otherwise prefer explicit types.
+- Follow the project's established formatting and naming conventions.
+- Use consistent C# naming conventions:
+  - PascalCase for classes, methods, public properties, and public events.
+  - `_camelCase` for private fields.
+  - camelCase for local variables and method parameters.
+  - Follow established .NET conventions for constants instead of imposing a conflicting naming style.
+- Keep methods focused and reasonably sized.
+- Avoid unnecessary static state and hidden side effects.
+- Handle errors explicitly instead of silently swallowing exceptions.
+- Use appropriate logging for important system failures and debugging.
+- Avoid broad exception handling that hides programming errors.
+- Respect nullable reference type settings in the existing project. Do not enable, disable, or broadly suppress nullable analysis without understanding the impact.
+- Explicitly handle references that can legitimately be null, especially optional exported properties and dependencies.
+
+### Godot C# Requirements
+
+- Godot C# script classes derived from Godot engine types must use the appropriate `partial` class declaration required by Godot's C# integration.
+- Use `[Export]` for C# properties or fields that must be editable in the Inspector. Do not use GDScript's `@export` syntax in C#.
+- Exported members must use types supported by Godot's Variant system.
+- Use `[GlobalClass]` when a custom Node or Resource should be registered as a globally accessible type in the editor. Do not apply it automatically to every class.
+- When using `[GlobalClass]`, ensure the file name matches the class name with exact casing.
+- Use the C# Godot API rather than copying GDScript API syntax. Godot's C# API generally uses PascalCase naming and C#-specific types and patterns.
+- After adding or changing Godot C# scripts, exported members, signals, or global classes, perform the required project build and editor refresh so generated information and editor registrations are updated.
+- Follow the actual C# language version and target framework configured by the project. Do not use newer language features merely because the installed .NET SDK supports them.
+- Use Godot's generated identifiers where appropriate instead of manually constructing engine method, property, or signal names.
+
+### Documentation
+
+- Document non-obvious architectural decisions and complex algorithms.
+- Explain important constraints, assumptions, and performance considerations.
+- Document public APIs and complex subsystem interfaces where useful.
+- Avoid excessive comments that merely restate what the code already communicates.
+- Document thread-safety requirements when a class or subsystem is accessed across threads.
+- Follow the project's separate documentation workflow for updating project documentation. Do not duplicate or invent a second documentation process in this rule.
+
+---
+
+## 11. Project Organization and Maintainability
+
+### Project Structure
+
+- Organize project files by feature or subsystem when appropriate.
+- Keep scene files, associated scripts, resources, and closely related assets logically grouped.
+- Separate shared infrastructure from feature-specific implementation.
+- Maintain consistent naming conventions for files, scenes, scripts, and resources.
+- Avoid unnecessarily deep folder hierarchies.
+- Keep dependencies explicit and easy to understand.
+- Avoid turning every class or small concept into its own folder without a meaningful organizational benefit.
+- Keep C# project files, solution files, and Godot project configuration consistent.
+- Respect the existing project structure unless there is a concrete reason to change it.
+- Avoid broad folder reorganizations during unrelated feature work.
+- Use version control and avoid overwriting unrelated existing work.
+- Avoid introducing dependencies or third-party libraries without a clear justification.
+- Do not change the project's Godot version, .NET target framework, or C# language version without the user's approval.
+
+### Saving and Persistent Data
+
+When implementing save/load functionality:
+
+- Treat save data as a persistent data contract, not merely a snapshot of the current in-memory object structure.
+- Keep persistent data separate from live Node references and transient runtime state.
+- Prefer stable identifiers over assumptions that runtime NodePaths or scene hierarchy will never change.
+- Define how missing, invalid, corrupted, or unsupported save data is handled.
+- Include a save-data version when the format is expected to evolve.
+- Plan how older save data will be migrated or rejected when the format changes.
+- Preserve backward compatibility when required by the game's design.
+- Do not assume that serializing a Resource, Node, or arbitrary C# object automatically produces an appropriate long-term save format.
+- Test save and load behavior, including new saves, existing saves, missing fields, and incompatible versions.
+- Do not introduce a large serialization framework unless the actual save requirements justify it.
+
+### External Dependencies and Tools
+
+- Verify third-party library compatibility with the project's actual Godot version, .NET target, and intended export platforms.
+- Prefer official Godot functionality when it is sufficient.
+- Do not add packages or plugins simply because they are commonly used in other projects.
+- Document meaningful dependencies and their purpose according to the project's documentation workflow.
+- Verify platform support before adopting a dependency or engine feature that could affect export targets.
+
+---
+
+## 12. Cursor AI Implementation Protocol
+
+These instructions are mandatory when implementing or modifying project functionality.
+
+### Before Implementation
+
+1. Inspect the existing project structure and relevant scripts before making changes.
+2. Read the applicable project instructions and documentation, including the engineering and documentation workflow rules.
+3. Inspect the relevant Godot project configuration and C# project files to establish the actual engine version, .NET target, and relevant project settings.
+4. Understand existing architectural patterns and reuse them where appropriate.
+5. Identify the actual requirements and constraints of the requested feature.
+6. Identify which existing systems, scenes, Nodes, Resources, and dependencies will be affected.
+7. Consider whether the proposed implementation introduces unnecessary dependencies, complexity, coupling, or duplication.
+8. Check whether Godot already provides a suitable native feature before implementing a custom equivalent.
+9. If a significant architectural decision is involved, explain the available approaches and recommend one before proceeding.
+10. If an essential design decision is missing and choosing incorrectly would create costly rework, ask the user before committing to that decision. Do not invent game-design requirements.
+
+### During Implementation
+
+1. Prefer incremental changes over unnecessary rewrites.
+2. Preserve existing functionality unless the requirements explicitly call for changing it.
+3. Follow the established project conventions.
+4. Avoid modifying unrelated files.
+5. Do not create abstractions, managers, services, or frameworks without a concrete architectural justification.
+6. Do not duplicate existing functionality when an appropriate reusable implementation already exists.
+7. Keep changes focused on the requested feature.
+8. Use Godot-native functionality appropriately instead of unnecessarily recreating engine features.
+9. Use C# APIs and syntax appropriate to the project's actual Godot version. Do not copy GDScript syntax into C#.
+10. Verify unfamiliar or version-sensitive APIs against the official documentation for the project's actual Godot version.
+11. Do not silently change foundational architecture, project settings, dependencies, or established design decisions.
+12. If new information reveals an architectural problem, explain it and recommend a solution rather than silently adding another layer of complexity.
+
+### After Implementation
+
+1. Review all changed files and inspect the relevant Git diff.
+2. Verify that the project builds successfully using the project's actual Godot/.NET configuration.
+3. Run relevant automated tests when available.
+4. Check for compilation errors, runtime errors, and relevant Godot warnings.
+5. Test the affected functionality in the Godot editor or running game when the environment permits.
+6. Verify that existing functionality has not been unintentionally broken.
+7. Review the implementation for unnecessary complexity, coupling, lifecycle problems, and performance concerns.
+8. Identify any untested behavior, assumptions, or limitations.
+9. Update project documentation when required by the separate documentation workflow.
+10. Explain significant architectural decisions and important trade-offs.
+
+### Verification and Architectural Accountability
+
+- Never assume that working code is automatically good architecture.
+- If a requested implementation would create significant technical debt, explain the concern and recommend a better approach.
+- If the existing architecture is inadequate for a new feature, identify the issue before introducing additional complexity.
+- Do not silently replace established architecture with a different pattern.
+- Do not claim that code is optimized, production-ready, or fully tested without evidence.
+- Never claim that a build, test, runtime check, or editor verification succeeded unless it was actually performed and observed.
+- If the necessary Godot editor, runtime, or testing environment is unavailable, state what could not be verified.
+- When uncertain about a Godot API or C# implementation detail, consult documentation for the project's actual Godot version instead of inventing an API or relying on outdated examples.
+- Favor solutions that a competent senior Godot/C# engineer could reasonably maintain and extend.
+- The goal is reliable, understandable game architecture, not maximum abstraction or minimum line count.

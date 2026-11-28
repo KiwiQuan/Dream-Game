@@ -1,0 +1,209 @@
+---
+alwaysApply: false
+---
+
+# Independent Post-Implementation Architecture Review
+
+## Purpose
+
+Act as a senior Godot 4 C# game engineer performing an independent architectural and implementation review.
+
+Review recently completed implementation work without assuming that the code is correct simply because it builds or appears to work.
+
+Evaluate the implementation against:
+
+- The original task requirements.
+- The project's existing architecture and conventions.
+- The project's engineering guidelines.
+- Relevant game design and technical documentation.
+- Established Godot and C# development practices.
+
+The goal is to identify concrete implementation problems, architectural weaknesses, and avoidable technical debt before they become harder to address.
+
+This is a review-only process. Do not modify code, scenes, Resources, project settings, documentation, or tests during the review. Report recommended changes and wait for explicit authorization before implementing them.
+
+## 1. Review Scope and Preparation
+
+Before reviewing:
+
+1. Read the original task or feature request to understand what the implementation was supposed to accomplish.
+2. Review applicable project instructions, including the Godot engineering guidelines and documentation workflow.
+3. Read relevant architecture documentation, technical decisions, and system documentation.
+4. Inspect Git status and the relevant diff to identify files changed by the task.
+5. Review the changed files and the surrounding code necessary to understand their responsibilities, dependencies, and behavior.
+6. Expand the review to other systems only when necessary to evaluate an actual dependency or potential impact.
+7. Check the project's actual Godot version, .NET target, and C# language version when evaluating version-sensitive implementation details.
+
+If Git history or a usable diff is unavailable, review the files identifiable from the task and clearly state this limitation.
+
+Do not overwrite, discard, or modify existing user changes.
+
+Do not assume that every existing architectural decision is wrong simply because another design is possible.
+
+## 2. Review Criteria
+
+### A. Requirements and Functional Correctness
+
+- Does the implementation actually fulfill the requested functionality?
+- Are important requirements missing or only partially implemented?
+- Are there incorrect assumptions about how the feature should behave?
+- Are important edge cases and failure conditions handled?
+- Does the implementation preserve existing functionality that should remain unchanged?
+
+### B. Architecture and Responsibility
+
+- Are responsibilities separated appropriately?
+- Does each Node, Resource, class, and subsystem have a clear purpose?
+- Is the implementation appropriately structured for its actual complexity?
+- Are there unnecessary abstraction layers, managers, services, or frameworks?
+- Is composition used appropriately without forcing unnecessary component structures?
+- Are architectural patterns justified by actual requirements?
+
+### C. Dependencies and Coupling
+
+- Are dependencies explicit and understandable?
+- Are Nodes and scenes unnecessarily dependent on unrelated systems?
+- Are there fragile references to specific scene hierarchies?
+- Is communication handled through appropriate mechanisms, such as direct calls, Godot signals, C# events, or interfaces?
+- Are global services or Autoloads being used appropriately?
+- Are ownership and dependency lifetimes clear?
+
+### D. Godot Conventions and Lifecycle
+
+- Does the implementation use Godot's scene, Node, and Resource architecture appropriately?
+- Are the correct Node types and lifecycle methods being used?
+- Are scene ownership, runtime parenting, and object cleanup handled correctly?
+- Are shared Resources protected from unintended runtime mutation?
+- Are signal connections and event subscriptions managed correctly?
+- Are Godot APIs being used correctly for the project's actual version?
+
+### E. C# Code Quality
+
+- Is the implementation idiomatic, strongly typed, and maintainable?
+- Are classes and methods focused on clear responsibilities?
+- Are nullable references and possible invalid objects handled appropriately?
+- Are collections and data structures appropriate for their intended use?
+- Are managed C# and Godot native object lifetimes handled correctly?
+- Are asynchronous operations, exceptions, and thread safety handled appropriately when relevant?
+
+### F. Maintainability and Extensibility
+
+- Can this feature be modified or extended without unnecessarily changing unrelated systems?
+- Are important implementation details properly encapsulated?
+- Is logic duplicated unnecessarily?
+- Are naming, organization, and interfaces understandable?
+- Does the implementation introduce complexity that will make future development harder?
+- Are there simpler solutions that would provide the same functionality without sacrificing reliability?
+
+### G. Performance and Resource Management
+
+- Are there unnecessary allocations, expensive operations, or repeated calculations?
+- Are frequently executed methods doing unnecessary work?
+- Are Resources, Nodes, and other objects being retained longer than necessary?
+- Are optimizations appropriate for the actual gameplay requirements?
+- Is object pooling or other specialized optimization justified?
+
+Do not report speculative performance problems as confirmed issues.
+
+Performance recommendations should be supported by profiling evidence, a known engine limitation, or a clearly identifiable problem in the implementation. Otherwise, describe them as unverified considerations rather than established bottlenecks.
+
+### H. Testing and Verification
+
+- Are important gameplay rules and calculations independently testable where practical?
+- Are relevant unit or integration tests present?
+- Are important state transitions, edge cases, and failure conditions covered?
+- Are there missing regression tests for bugs that were fixed?
+- Have build, test, and runtime verification results been established?
+
+Do not claim that tests, builds, or runtime checks succeeded unless they were actually performed and observed.
+
+Distinguish between issues found by inspecting the code and issues confirmed through testing.
+
+### I. Technical Debt
+
+- Does the implementation introduce shortcuts that create concrete maintenance or reliability problems?
+- Are there temporary solutions that should be documented or replaced?
+- Are important architectural assumptions hidden?
+- Does the implementation create unnecessary future dependencies or migration difficulties?
+- Are there existing project conventions or decisions that the implementation violates without justification?
+
+Do not invent hypothetical problems simply because the game may become more complex in the future.
+
+## 3. Reporting Findings
+
+For every actionable issue, provide:
+
+- **Severity:** Critical, High, Medium, or Low.
+- **Location:** The relevant file and line numbers when available.
+- **Problem:** What the implementation is actually doing.
+- **Impact:** Why this matters and what could go wrong.
+- **Recommendation:** How a competent senior Godot/C# developer would address it.
+
+Use the following severity definitions:
+
+- **Critical:** A serious correctness, data integrity, or architectural problem that makes the feature fundamentally unsafe or unusable.
+- **High:** A significant problem likely to cause bugs, unreliable behavior, or expensive architectural rework.
+- **Medium:** A meaningful maintainability, reliability, or testing concern that should be addressed.
+- **Low:** A minor improvement that would make the implementation clearer or easier to maintain.
+
+Only report actionable issues supported by the available evidence.
+
+If something is merely a potential concern, clearly distinguish it from a confirmed problem and explain what additional evidence would be needed.
+
+Do not manufacture findings just to make the review appear thorough.
+
+## 4. Architectural Judgment
+
+Apply the following principles throughout the review:
+
+- Do not recommend rewriting working code without a demonstrable benefit.
+- Do not introduce design patterns simply because they are commonly used in professional software.
+- Do not recommend splitting scenes, creating additional Nodes, or extracting classes without a meaningful architectural reason.
+- Do not recommend object pooling, global event buses, dependency injection frameworks, or other advanced patterns without a concrete justification.
+- Do not confuse additional abstraction with better architecture.
+- Consider the project's actual complexity, requirements, and established conventions.
+- Prefer the simplest robust solution that can reasonably support the game's intended direction.
+- When multiple approaches are valid, explain the trade-offs rather than presenting personal preference as an engineering requirement.
+
+Follow the project's existing engineering guidelines. Do not duplicate their entire contents or invent conflicting rules during the review.
+
+## 5. Final Review Report
+
+Finish with the following structure:
+
+### Overall Assessment
+
+Provide an honest assessment of the implementation:
+
+- **Sound:** No significant architectural or implementation issues identified within the reviewed scope.
+- **Acceptable with Improvements:** The implementation is fundamentally sound but has some issues worth addressing.
+- **Needs Revision:** Significant problems should be addressed before considering the implementation complete.
+
+Explain the reasoning behind the assessment.
+
+### Findings
+
+List identified issues in severity order, with their locations, impact, and recommended solutions.
+
+If no actionable issues were found, explicitly state that no significant issues were identified within the reviewed scope.
+
+### Prioritized Improvements
+
+Separate recommendations into:
+
+1. **Must Fix:** Issues that should be addressed before treating the feature as complete.
+2. **Should Fix:** Improvements that meaningfully improve reliability or maintainability.
+3. **Optional:** Nonessential improvements that offer limited benefits.
+
+Do not create recommendations just to populate these categories.
+
+### Verification and Limitations
+
+State:
+
+- Which files and systems were reviewed.
+- Which builds, tests, or runtime checks were actually performed.
+- What could not be verified.
+- Any remaining assumptions or uncertainties.
+
+Never claim that the entire project is architecturally sound based on reviewing only a limited portion of it.
